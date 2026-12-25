@@ -10,7 +10,7 @@
    - Symmetry. Repeated for as long as a symmetry is left: take the cell orbits of the group in a fixed order; the set contains the first cell of the
      first orbit it meets (after a symmetry) and nothing of the earlier ones; go on with the symmetries that fix this cell.
    BUILD  cc -O3 -mcpu=native -DN=11 -o q4_n11 q4.c
-   USE    ./q4 T R M      work share R of M: subtrees below 2 closed lines are numbered in search order, share R takes the numbers = R mod M.
+   USE    ./q4 T R M      work share R of M: subtrees below CUT closed lines (2 unless built with -DCUT=...) are numbered in search order, share R takes the numbers = R mod M.
                           The line "share" gives: subtrees numbered (equal in all shares), subtrees done, sets found, steps, seconds.
           ./q4 T plant FILE   hidden-set test, one per line: the allowed cells, then -1 and triples of cells whose circle or line is made harmless
           ./q4 T R M sets also prints every set found as "set c1 c2 ..." with cell = n*row + column */
@@ -24,6 +24,9 @@
 #endif
 #ifndef ERR            /* -DERR=1..3: deliberate errors for testing the tests */
 #define ERR 0
+#endif
+#ifndef CUT            /* subtrees below CUT closed lines are the units that are shared out */
+#define CUT 2
 #endif
 #define Q (N*N)
 #define LN 24          /* 12 rows + 12 columns */
@@ -67,11 +70,11 @@ static void fill(const State*s,int l,int from,int depth){                 /* lin
   if(__builtin_popcount(s->in[l])>=3) return;
   t=*s; for(uint16_t b=rest;b;b&=b-1){ int y=__builtin_ctz(b); if(y<from) continue; int p=l<12?l*N+y:y*N+l-12; State u=t; take(&u,p); steps++; if(open_(&u,o)) fill(&u,l,y+1,depth); drop(&t,p); if(!open_(&t,o)) return; } }
 static void go(State*s,int depth){
-  if(depth==2){ if(numbered++%M!=R) return; done++; }
+  if(depth==CUT){ if(numbered++%M!=R) return; done++; }
   Side o[2]; if(!open_(s,o)) return; long bestv=-1; int best=-1;
   for(int l=0;l<LN;l++){ int d=l>=12; if(l-12*d>=N||s->closed>>l&1) continue; int c=__builtin_popcount(s->in[l]), cap=__builtin_popcount(s->may[l]), f=cap-c; if(f==0){ s->closed|=1u<<l; continue; }
     long v=0; int top=cap<3?cap:3; for(int r=top;r>=c;r--){ if(r<top&&most(o[d].n1-(r<1),o[d].n2-(cap>=2&&r<2),o[d].n3-(cap>=3&&r<3),o[d].P)<T) break; v+=opt[f][r-c]; } if(best<0||v<bestv){ best=l; bestv=v; } }
-  if(best<0){ if(s->m>=T){ if(depth<2&&R!=0) return; found++; if(show){ printf("set"); for(int i=0;i<s->m;i++) printf(" %d",s->pt[i]); puts(""); } } return; }
+  if(best<0){ if(s->m>=T){ if(depth<CUT&&R!=0) return; found++; if(show){ printf("set"); for(int i=0;i<s->m;i++) printf(" %d",s->pt[i]); puts(""); } } return; }
   fill(s,best,0,depth); }
 
 /* order in which orbits are tried at each symmetry level: cells near the centre first; ties by cell number */
