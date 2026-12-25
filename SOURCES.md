@@ -1,0 +1,16 @@
+# Sources and earlier work
+
+- **OEIS A395821**, Azmi C. Özgen, September 2026: a(1) to a(10), found by exhaustive SAT search, and a(11) ≥ 21. <https://oeis.org/A395821>
+- **A. Ghosal, R. Goenka, A. Grebennikov, P. Keevash, M. Kwan, H. T. Pham**, *No-(k+1)-in-line problem for k ≥ 3*, arXiv:2607.05255, Appendix B: lower bounds for n ≤ 30 found with AlphaEvolve, among them 21 for n = 11 and 23 for n = 12. <https://arxiv.org/abs/2607.05255>
+- **T. Thiele**, *The no-four-on-circle problem*, J. Combin. Theory Ser. A 71 (1995), 332–334: a(n) ≤ ⌊(5n − 3)/2⌋. Our bound inside the search uses the same argument about pairs in rows. We cite it from the OEIS entry and have not read the paper itself.
+- **NicklasNielsen1/no-four-on-circle**, GitHub, December 2026: better lower bounds for nine sizes from n = 15 to 30. Says that the exact value is unknown for every n ≥ 11. <https://github.com/NicklasNielsen1/no-four-on-circle>
+- **bezthom/grid-lines-circles**, GitHub, December 2026: a different problem (no three on a line, no four on a circle), solved up to n = 11.
+
+## Where we looked for an earlier a(11), 25 December 2026
+
+- The OEIS entry and its edit history. It ends at n = 10.
+- arXiv, by search for the problem's names.
+- GitHub, by search for the sequence number and the problem's names, and the repository Frostbyrne/oeis-extend, which does not contain this sequence.
+- General web search.
+
+None of them gives a value for a(11). Two gaps: work that is not public cannot be found this way, and one GitHub repository of the author of the OEIS entry (open-math-agents) was blocked by GitHub, so we could not read it.

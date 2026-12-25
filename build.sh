@@ -1,0 +1,9 @@
+#!/bin/sh
+# builds everything into bin/ (Apple clang; other compilers on arm64 should work, x86 needs a port of the vector code in p1/c4.cpp)
+cd "$(dirname "$0")"; mkdir -p bin logs; F="-O3 -mcpu=native -std=c++17 -Icompat"; e=bin/errors.txt; : > $e
+for k in 5 6 7 8 9 10 11 12; do clang++ $F -DNN=$k -o bin/c4_n$k p1/c4.cpp 2>>$e & cc -O3 -mcpu=native -DN=$k -o bin/q4_n$k p2/q4.c 2>>$e & done; wait
+for k in 8 11; do clang++ $F -DAVAIL -DNN=$k -o bin/plain_n$k ref/c4_plain.cpp 2>>$e & done
+for k in 11 12; do clang++ $F -DEXEMPT -DNN=$k -o bin/c4x_n$k p1/c4.cpp 2>>$e & done
+for b in 1 2 3 4; do clang++ $F -DBUG=$b -DNN=8 -o bin/bug${b}_n8 p1/c4.cpp 2>>$e & done; clang++ $F -DBUG=2 -DEXEMPT -DNN=11 -o bin/c4x_bug_n11 p1/c4.cpp 2>>$e &
+for b in 1 2 3; do cc -O3 -mcpu=native -DERR=$b -DN=8 -o bin/q4err${b}_n8 p2/q4.c 2>>$e & done; cc -O3 -mcpu=native -DERR=3 -DN=11 -o bin/q4err3_n11 p2/q4.c 2>>$e & clang++ $F -o bin/near tests/near.cpp 2>>$e & wait
+n=$(ls bin | grep -vc errors); if grep -q "error:" $e || [ $n -ne 30 ]; then echo "FAIL build ($n of 30 programs, see $e)"; exit 1; fi; echo "PASS build: $n programs"

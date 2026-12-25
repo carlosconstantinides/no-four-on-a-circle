@@ -1,0 +1,8 @@
+#!/bin/sh
+# quick.sh : node counts against the plain version, parts against whole cases, and the deliberate errors (n = 8). About 20 s.
+cd "$(dirname "$0")/.."; mkdir -p logs
+strip(){ awk '$1=="case"&&$6=="found"&&$8=="nodes"&&$9>0{print "case",$2,"found",$7,"nodes",$9}'; }   # case number, sets found, positions
+for T in 15 16; do ./bin/c4_n8 $T run 0 1 | strip > logs/q_$T.txt; ./bin/plain_n8 $T run 0 1 | strip > logs/qp_$T.txt; t=$(awk '{s+=$6} END{print s}' logs/q_$T.txt); if [ -s logs/q_$T.txt ] && [ "$t" -gt 1000000 ] && cmp -s logs/q_$T.txt logs/qp_$T.txt && ! sed '1s/$/1/' logs/q_$T.txt | cmp -s - logs/qp_$T.txt; then echo "PASS n=8 T=$T same positions as the plain version in all $(grep -c . logs/q_$T.txt) cases ($t in total)"; else echo "FAIL n=8 T=$T differs from the plain version"; fi; done
+w=$(./bin/c4_n9 18 case 0 | awk '/^case/{print $7,$9}'); p=$(for r in 0 1 2 3 4; do ./bin/c4_n9 18 part 0 $r 5; done | awk '/^part/{f+=$8;s+=$10} END{print f,s}'); [ "${w#* }" -gt 1000000 ] && [ "$w" = "$p" ] && echo "PASS n=9 T=18: the 5 parts of case 0 add up to the whole case (sets and positions $w)" || echo "FAIL parts $p, case $w"
+./bin/c4_n8 15 count 0 1 | grep CANON | sort > logs/canon_ok.txt; [ $(grep -c . logs/canon_ok.txt) = 421 ] && echo "PASS n=8 T=15: 421 sets up to symmetry" || echo "FAIL n=8 T=15: wrong number of sets"
+for b in 1 2 3 4; do ./bin/bug${b}_n8 15 count 0 1 > logs/bug$b.txt 2>&1; grep CANON logs/bug$b.txt | sort > logs/canon_$b.txt; if grep -q "^BUG" logs/bug$b.txt || ! cmp -s logs/canon_ok.txt logs/canon_$b.txt; then echo "PASS deliberate error $b is noticed ($(grep -c . logs/canon_$b.txt) sets$(grep -q '^BUG' logs/bug$b.txt && echo ', invalid set reported'))"; else echo "FAIL deliberate error $b is not noticed"; fi; done

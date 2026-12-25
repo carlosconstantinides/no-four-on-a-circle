@@ -1,0 +1,6 @@
+bin/
+logs/
+work/
+work2/
+__pycache__/
+.DS_Store
