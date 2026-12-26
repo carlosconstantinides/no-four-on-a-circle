@@ -6,11 +6,11 @@
 - **NicklasNielsen1/no-four-on-circle**, GitHub, December 2026: better lower bounds for nine sizes from n = 15 to 30. Says that the exact value is unknown for every n ≥ 11. <https://github.com/NicklasNielsen1/no-four-on-circle>
 - **bezthom/grid-lines-circles**, GitHub, December 2026: a different problem (no three on a line, no four on a circle), solved up to n = 11.
 
-## Where we looked for an earlier a(11), 25 December 2026
+## Where we looked for earlier values of a(11) and a(12), 25 and 26 December 2026
 
 - The OEIS entry and its edit history. It ends at n = 10.
 - arXiv, by search for the problem's names.
 - GitHub, by search for the sequence number and the problem's names, and the repository Frostbyrne/oeis-extend, which does not contain this sequence.
 - General web search.
 
-None of them gives a value for a(11). Two gaps: work that is not public cannot be found this way, and one GitHub repository of the author of the OEIS entry (open-math-agents) was blocked by GitHub, so we could not read it.
+None of them gives an exact value for n = 11 or 12. Two gaps: work that is not public cannot be found this way, and one GitHub repository of the author of the OEIS entry (open-math-agents) was blocked by GitHub, so we could not read it.
