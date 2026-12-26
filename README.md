@@ -6,7 +6,7 @@ How many points of an n × n grid can be chosen so that no four of them lie on a
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | a(n) | 1 | 3 | 5 | 7 | 9 | 11 | 14 | 15 | 18 | 19 | **21** | **23** |
 
-**Result.** a(11) = 21 and a(12) = 23. Sets of these sizes were already known. For each n, two exhaustive computer searches that share no code both show that one more point is impossible.
+**Result.** a(11) = 21 and a(12) = 23. Sets of these sizes were already known. For each n, two exhaustive computer searches that share no code both show that one more point is impossible. For n = 11 a third program, run on a different type of computer, confirms it.
 
 A set of 21 points for n = 11 and one of 23 points for n = 12, both checked exactly (`sets/` has 15 and 3 different ones):
 
@@ -29,10 +29,11 @@ A set of 21 points for n = 11 and one of 23 points for n = 12, both checked exac
 |---|---|---|---|---|---|
 | 22 points, n = 11 | 1 (`p1/c4.cpp`) | 538 of 538 cases | 67,109,590,143 | 1.9 | 0 |
 | 22 points, n = 11 | 2 (`p2/q4.c`) | 400 of 400 shares | 44,500,158,158 | 2.6 | 0 |
+| 22 points, n = 11 | 3 (`p3/third.cpp`, on an Intel Xeon) | 6056 of 6056 cases | 43,998,202,398 | 1.3 | 0 |
 | 24 points, n = 12 | 1 | 707 of 707 cases | 2,084,468,540,301 | 72.5 | 0 |
 | 24 points, n = 12 | 2 | 2000 of 2000 shares | 1,334,276,192,866 | 89.2 | 0 |
 
-Both programs also reproduce the known values for n = 5 to 10, and list the same optimal sets: up to symmetry there are 13, 58, 2, 421, 1 and 403 of them for n = 5, 6, 7, 8, 9 and 10.
+Programs 1 and 2 also reproduce the known values for n = 5 to 10, and list the same optimal sets: up to symmetry there are 13, 58, 2, 421, 1 and 403 of them for n = 5, 6, 7, 8, 9 and 10. Program 3 finds the same six numbers.
 
 These are computer proofs. They have not been checked by anyone outside this project. Searches on 25 and 26 December 2026 found no earlier exact value for n = 11 or 12 (`SOURCES.md`).
 
@@ -45,7 +46,8 @@ These are computer proofs. They have not been checked by anyone outside this pro
 | `SOURCES.md` | earlier work, and where was searched |
 | `p1/c4.cpp` | program 1. `ref/c4_plain.cpp` is a slow, simple version with the same search tree |
 | `p2/q4.c` | program 2, no shared code |
-| `results/n11_22/`, `results/n12_24/` | one line per work unit of the four full runs |
+| `p3/` | program 3 for x86 processors, with its n = 11 log |
+| `results/n11_22/`, `results/n12_24/` | one line per work unit of the four full runs of programs 1 and 2 |
 | `sets/` | point sets that reach the best known sizes at n = 11 and 12 |
 | `tests/`, `tools/` | hidden-set tests, deliberate errors, exact checker |
 | `recheck.sh` | repeats all checks except the full runs |
@@ -53,7 +55,7 @@ These are computer proofs. They have not been checked by anyone outside this pro
 
 ## Repeat it
 
-Needs an Apple silicon Mac with the command line tools. Nothing is installed.
+Needs an Apple silicon Mac with the command line tools. Nothing is installed. Program 3 needs an x86 processor with AVX-512 instead, see `p3/README.md`.
 
 ```sh
 ./recheck.sh 8        # all checks, about 5 minutes on 8 cores
@@ -74,4 +76,4 @@ All runs can be stopped and started again; finished work units are skipped. `lis
 
 ## Credit
 
-The programs, tests and text were written by Claude Opus 5.6 (Anthropic), working in Claude Code. The owner of this repository set the problem, the method to start from and the checks to make. Program 1 follows the structure of the search used earlier in the same project for four points on a plane (A280537).
+The programs, tests and text were written by Claude Opus 5.6 (Anthropic), an AI model, working in Claude Code. The same model also suggested the problem, a first version of the search and the checks to make, and wrote program 3, in a separate chat. The owner of this repository set up and directed the sessions and provided the computer for the main runs. Program 1 follows the structure of the search used earlier in the same project for four points on a plane (A280537).
