@@ -1,17 +1,21 @@
 # Status: circle problem, session 2
 
-Updated Saturday 26 December 2026, 1:20 pm Eastern. Work began at 12:54 pm Eastern.
+Updated Saturday 26 December 2026, 2:40 pm Eastern. Work began at 12:54 pm Eastern. This file is only on the `status` branch.
 
 **Done**
-- Step 1 (publish) is finished: the update is in the repository, the recheck from a fresh clone passed all 48 tests, and the version is tagged v1.0. The repository is still private.
-- Step 2: no newer values for A399894 on OEIS, arXiv or GitHub. Both programs have the new rule and give 10, 13, 15, 17, 20 for n = 5 to 9, with 15, 1, 5, 337 and 3 best sets.
+- **Step 1** (publish): finished. The update is in the repository, the recheck from a fresh clone passed all 48 tests, tagged v1.0. The repository is still private.
+- **Step 2** (A399894), checks before the long runs: both programs give 10, 13, 15, 17, 20, 22 for n = 5 to 10. They list the same best sets: 15, 1, 5, 337, 3 and, for n = 10, 173. Hidden sets are found and deliberate errors are noticed.
+- **Step 2**, 25 points at n = 11: program 1 has finished all 311 cases (60 billion positions) and found no set.
+- **Step 3** (Lean): the soundness proof is finished. It has no `sorry` and uses only Lean's three standard axioms, and two other proof checkers accept it. The long run has not started yet.
 
-**Running now**
-- Step 2: both programs list all best sets for n = 10 (a few minutes left).
+**Running now, on the M1 Max**
+- 25 points at n = 11 with program 2: about 60% done, about 10 minutes left.
 
-**Next**
-- Step 2: hidden-set tests and deliberate errors at n = 11 and 12. Then 25 points at n = 11 (about 2 core-hours per program) and 28 points at n = 12 (about 5 core-hours per program). With 8 jobs that is about 2 to 3 hours in all.
-- Step 3: the Lean proof of a(11) = 21. The search is written and runs fast enough: about 2 hours on 8 cores, measured on samples. The soundness proof is not written yet, so nothing long will run before it is.
+**Next, starting by itself**
+- The Lean run for a(11) = 21: 400 parts, measured at about 11 core-hours, so about 1.5 hours with 8 jobs.
+- After that, 28 points at n = 12 for A399894: about 1.5 to 2 hours for both programs.
+
+**Hours left:** about 4.
 
 **Missing**
-- `verified-search-kit/README.md` was not in the zip and is not on either Mac. I am working from my own proof plan, which covers the parts you listed.
+- `verified-search-kit/README.md` was not in the zip and is not on either Mac, and neither is the soundness proof from session 4. I wrote the Lean proof from my own plan, with the parts you listed.
