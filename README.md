@@ -93,6 +93,7 @@ Both programs also reproduce the known values for n = 5 to 10 and list the same 
 | `sets/` | point sets that reach the best sizes at n = 11 and 12; `it_` marks the second problem |
 | `tests/`, `tools/` | hidden-set tests, deliberate errors, exact checker |
 | `recheck.sh` | repeats all checks except the full runs |
+| `LICENSE` | MIT licence |
 | `SHA256SUMS` | checksums of all other files: `shasum -a 256 -c SHA256SUMS` |
 
 ## Repeat it
