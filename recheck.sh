@@ -1,5 +1,5 @@
 #!/bin/sh
-# recheck.sh [JOBS] : builds everything and repeats all checks except the full runs. Each line starts with PASS or FAIL. About 25 minutes with 8 jobs.
+# recheck.sh [JOBS] : builds everything and repeats all checks except the full runs. Each line starts with PASS or FAIL. About 20 minutes with 8 jobs.
 cd "$(dirname "$0")"; J=${1:-8}; mkdir -p logs; O=logs/recheck.txt; : > $O; say(){ tee -a $O; }
 ./build.sh | say; grep -q "^PASS build" $O || exit 1
 for k in 11 12; do ./bin/c4_n$k 9 selftest > logs/st$k.txt && echo "PASS $(cat logs/st$k.txt)" || echo "FAIL $(cat logs/st$k.txt)"; done | say

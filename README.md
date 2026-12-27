@@ -97,10 +97,11 @@ Both programs also reproduce the known values for n = 5 to 10 and list the same 
 
 ## Repeat it
 
-Needs an Apple silicon Mac with the command line tools. Nothing is installed. Program 3 needs an x86 processor with AVX-512 instead, see `p3/README.md`.
+Needs an Apple silicon Mac with the command line tools. Nothing is installed outside this folder. Program 3 needs an x86 processor with AVX-512 instead, see `p3/README.md`.
 
 ```sh
-./recheck.sh 8        # all checks, about 25 minutes on 8 cores
+bash lean/get_toolchain.sh    # once: Lean, 1 GB download into lean/toolchain. Without it recheck.sh skips the Lean proof
+./recheck.sh 8        # all checks, about 20 minutes on 8 cores
 
 ./build.sh            # the full n = 11 run with program 1, about 15 minutes on 8 cores
 mkdir -p work/n11_22 && ./bin/c4_n11 22 list 60 > work/n11_22/list.txt
