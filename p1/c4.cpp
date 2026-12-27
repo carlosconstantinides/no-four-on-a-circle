@@ -12,7 +12,7 @@
 //    orbit it meets and avoids all earlier orbits; then the same with the stabiliser of that representative. Each pair of choices is one CASE.
 //  * Endgame: once at most 64 cells are free they are relabelled and blocked sets become single 64-bit words.
 //
-// BUILD   clang++ -O3 -mcpu=native -std=c++17 -DNN=11 -o c4_n11 c4.cpp
+// BUILD   clang++ -O3 -mcpu=native -std=c++17 -DNN=11 -o c4_n11 c4.cpp       with -DIT: no four on a line, no isosceles trapezium (A399894); only the rule for blocked cells changes
 // USE     ./c4 T selftest              exhaustive check of the 16-bit plane test against exact integers
 //         ./c4 T est SECS              unbiased estimate of the number of nodes (Knuth sampling)
 //         ./c4 T list SECS             live cases with estimated size, largest first
@@ -46,6 +46,11 @@ typedef unsigned long long u64;
 #ifndef SCL
 #define SCL 6
 #endif
+#ifdef IT
+static const int RICH=1;
+#else
+static const int RICH=4;
+#endif
 static const int n=NN, N=n*n, W=(N+63)/64, MAXP=3*n+2;
 static_assert(n<=12,"line masks are built for n <= 12");
 static int target, PX[N],PY[N],PZ[N], lineOf[2][N];
@@ -67,6 +72,20 @@ static inline u64 block(const int16_t*x,const int16_t*y,const int16_t*z,int A,in
 static vector<array<int,3>> exw; static inline bool exempt(int A,int B,int C,int E){ for(auto&w:exw){ bool on=true; for(int z:w) on&=A*PX[z]+B*PY[z]+C*PZ[z]==E; if(on) return true; } return false; }
 #else
 static inline bool exempt(int,int,int,int){ return false; }
+#endif
+#ifdef IT         // -DIT: the sister problem A399894. Four cells are bad if they lie on a line, or if two disjoint pairs of them have the same perpendicular bisector.
+static inline bool samebis(int a,int b,int c,int d){ int ux=PX[b]-PX[a],uy=PY[b]-PY[a],vx=PX[d]-PX[c],vy=PY[d]-PY[c]; return ux*vy==uy*vx && ux*(PX[a]+PX[b]-PX[c]-PX[d])+uy*(PY[a]+PY[b]-PY[c]-PY[d])==0; }
+static inline bool line3(int a,int b,int c){ return (PX[b]-PX[a])*(PY[c]-PY[a])==(PY[b]-PY[a])*(PX[c]-PX[a]); }
+static inline bool bad4(int a,int b,int c,int d){ return (line3(a,b,c)&&line3(a,b,d))||samebis(a,b,c,d)||samebis(a,c,b,d)||samebis(a,d,b,c); }
+static const int NOC=255,ONL=254; static uint8_t REF[N][N][N];   // REF[p][a][b]: mirror image of p in the perpendicular bisector of a and b. NOC: no other grid cell, ONL: p, a, b lie on a line
+static void reftab(){ for(int a=0;a<N;a++) for(int b=0;b<N;b++) for(int p=0;p<N;p++){ REF[p][a][b]=NOC; if(p==a||p==b||a==b) continue; if(line3(p,a,b)){ REF[p][a][b]=ONL; continue; }
+  int dx=PX[b]-PX[a],dy=PY[b]-PY[a],L=dx*dx+dy*dy,t=(2*PX[p]-PX[a]-PX[b])*dx+(2*PY[p]-PY[a]-PY[b])*dy; if(t==0||t*dx%L||t*dy%L) continue; int x=PX[p]-t*dx/L,y=PY[p]-t*dy/L; if(x>=0&&x<n&&y>=0&&y<n) REF[p][a][b]=x*n+y; } }
+#ifdef EXEMPT     // hidden-set test only: these quadruples are allowed
+static vector<array<int,4>> exq; template<class F> static inline void exempt4(int p,int a,int b,F f){ for(auto&q:exq){ int s=0,o=-1; for(int z:q) if(z==p||z==a||z==b) s++; else o=z; if(s==3) f(o); } }
+static bool exemptq(int a,int b,int c,int d){ array<int,4> w={a,b,c,d}; sort(w.begin(),w.end()); for(auto q:exq){ sort(q.begin(),q.end()); if(q==w) return true; } return false; }
+#else
+template<class F> static inline void exempt4(int,int,int,F){} static inline bool exemptq(int,int,int,int){ return false; }
+#endif
 #endif
 static inline void plane(int px,int py,int pz,int ax,int ay,int az,int bx,int by,int bz,int&A,int&B,int&C,int&E){
   int u0=ax-px,u1=ay-py,u2=az-pz,v0=bx-px,v1=by-py,v2=bz-pz; A=u1*v2-u2*v1; B=u2*v0-u0*v2; C=u0*v1-u1*v0; E=A*px+B*py+C*pz; }
@@ -102,7 +121,14 @@ static inline bool choose(const Ln&F,const Pt&p,int m,int&bd,int&bl,int&k,bool&c
 struct B{ u64 w[W]; }; static B line[2][n]; alignas(64) static int16_t GX[64*W],GY[64*W],GZ[64*W];
 static inline void clr(B&F,int x){ F.w[x>>6]&=~(1ULL<<(x&63)); } static inline bool has(const B&F,int x){ return F.w[x>>6]>>(x&63)&1; }
 static inline int pc(const B&F){ int s=0; for(int i=0;i<W;i++) s+=__builtin_popcountll(F.w[i]); return s; }
+#ifdef IT
+static inline void planeOn(int p,int a,int b,B&out){ memset(&out,0,sizeof out); int r=REF[p][a][b];
+  if(r==ONL){ int A=PY[a]-PY[p],Q=PX[p]-PX[a]; for(int i=0;i<W;i++) out.w[i]=block(GX+64*i,GY+64*i,GZ+64*i,A,Q,0,A*PX[p]+Q*PY[p]); }
+  else for(int z:{r,(int)REF[a][p][b],(int)REF[b][p][a]}) if(z!=NOC) out.w[z>>6]|=1ULL<<(z&63);
+  exempt4(p,a,b,[&](int o){ clr(out,o); }); }
+#else
 static inline void planeOn(int p,int a,int b,B&out){ int A,Q,C,E; plane(PX[p],PY[p],PZ[p],PX[a],PY[a],PZ[a],PX[b],PY[b],PZ[b],A,Q,C,E); if(exempt(A,Q,C,E)){ memset(&out,0,sizeof out); return; } for(int i=0;i<W;i++) out.w[i]=block(GX+64*i,GY+64*i,GZ+64*i,A,Q,C,E); }
+#endif
 struct St{ B F; Pt p; int m; int S[MAXP]; };
 static Ln linesS(const St&s){ alignas(16) uint16_t a[32]; memset(a,0,sizeof a); for(int w=0;w<W;w++) for(u64 b=s.F.w[w];b;b&=b-1){ int x=w*64+__builtin_ctzll(b); a[PX[x]]|=1<<PY[x]; a[16+PY[x]]|=1<<PX[x]; } Ln o; for(int i=0;i<4;i++) o.v[i]=vld1q_u16(a+8*i); return o; }
 static void add(const St&s,int p,St&t){ t.F=s.F; clr(t.F,p); for(int i=1;i<s.m;i++) for(int j=0;j<i;j++){ B q; planeOn(p,s.S[i],s.S[j],q); for(int w=0;w<W;w++) t.F.w[w]&=~q.w[w]; }
@@ -110,7 +136,14 @@ static void add(const St&s,int p,St&t){ t.F=s.F; clr(t.F,p); for(int i=1;i<s.m;i
 
 // ---- endgame stage, at most 64 free cells
 struct CT{ int f,m0; alignas(64) int16_t X[64],Y[64],Z[64]; u64 L[2][n]; int sx[MAXP],sy[MAXP],sz[MAXP]; u64 A[64],haveA,T[64][64],haveT[64]; int id[64]; alignas(16) uint16_t K[11][64][32]; }; static CT ct;   // K: line masks of each 6-bit piece of the free set
+#ifdef IT
+static u64 IB[256];                                      // IB[cell] = its bit in the endgame, 0 if it is not free
+static inline u64 pl(int px,int py,int,int ax,int ay,int,int bx,int by,int){ int p=px*n+py,a=ax*n+ay,b=bx*n+by,r=REF[p][a][b]; u64 o;
+  if(r==ONL){ int A=ay-py,Q=px-ax; o=block(ct.X,ct.Y,ct.Z,A,Q,0,A*px+Q*py); } else o=IB[r]|IB[REF[a][p][b]]|IB[REF[b][p][a]];
+  exempt4(p,a,b,[&](int z){ o&=~IB[z]; }); return o; }
+#else
 static inline u64 pl(int px,int py,int pz,int ax,int ay,int az,int bx,int by,int bz){ int A,Q,C,E; plane(px,py,pz,ax,ay,az,bx,by,bz,A,Q,C,E); if(exempt(A,Q,C,E)) return 0; return block(ct.X,ct.Y,ct.Z,A,Q,C,E); }
+#endif
 static inline u64 getA(int x){ if(ct.haveA>>x&1) return ct.A[x]; u64 m=1ULL<<x; for(int i=1;i<ct.m0;i++) for(int j=0;j<i;j++) m|=pl(ct.X[x],ct.Y[x],ct.Z[x],ct.sx[i],ct.sy[i],ct.sz[i],ct.sx[j],ct.sy[j],ct.sz[j]); ct.haveA|=1ULL<<x; return ct.A[x]=m; }
 static inline u64 getT(int x,int y){ if(x>y) swap(x,y); if(ct.haveT[x]>>y&1) return ct.T[x][y]; u64 m=0; for(int i=0;i<ct.m0;i++) m|=pl(ct.X[x],ct.Y[x],ct.Z[x],ct.X[y],ct.Y[y],ct.Z[y],ct.sx[i],ct.sy[i],ct.sz[i]); ct.haveT[x]|=1ULL<<y; return ct.T[x][y]=m; }
 struct Fr{ u64 F; Pt p; }; static int xs[MAXP];
@@ -120,7 +153,12 @@ static inline bool child(const Fr&s,int c,int j,Fr&t){ u64 F=s.F&~getA(c); for(i
 static long long nodes=0,found=0,nodesG=0; static bool keep=false; static set<vector<int>> canon;
 static int act(int g,int z){ int a=PX[z],b=PY[z]; if(g&4) swap(a,b); if(g&1) a=n-1-a; if(g&2) b=n-1-b; return a*n+b; }
 static long long det4(int p,int q,int r,int t){ long long u0=PX[q]-PX[p],u1=PY[q]-PY[p],u2=PZ[q]-PZ[p],v0=PX[r]-PX[p],v1=PY[r]-PY[p],v2=PZ[r]-PZ[p],w0=PX[t]-PX[p],w1=PY[t]-PY[p],w2=PZ[t]-PZ[p]; return u0*(v1*w2-v2*w1)-u1*(v0*w2-v2*w0)+u2*(v0*w1-v1*w0); }
-static void report(const vector<int>&S){ found++; for(size_t a=0;a<S.size();a++)for(size_t b=0;b<a;b++)for(size_t c=0;c<b;c++)for(size_t e=0;e<c;e++) if(det4(S[a],S[b],S[c],S[e])==0){ int A,Q,C,E; plane(PX[S[a]],PY[S[a]],PZ[S[a]],PX[S[b]],PY[S[b]],PZ[S[b]],PX[S[c]],PY[S[c]],PZ[S[c]],A,Q,C,E); if(exempt(A,Q,C,E)) continue; puts("BUG: reported set is not valid"); exit(1); }
+static void report(const vector<int>&S){ found++; for(size_t a=0;a<S.size();a++)for(size_t b=0;b<a;b++)for(size_t c=0;c<b;c++)for(size_t e=0;e<c;e++)
+#ifdef IT
+    if(bad4(S[a],S[b],S[c],S[e])&&!exemptq(S[a],S[b],S[c],S[e])){ puts("BUG: reported set is not valid"); exit(1); }
+#else
+    if(det4(S[a],S[b],S[c],S[e])==0){ int A,Q,C,E; plane(PX[S[a]],PY[S[a]],PZ[S[a]],PX[S[b]],PY[S[b]],PZ[S[b]],PX[S[c]],PY[S[c]],PZ[S[c]],A,Q,C,E); if(exempt(A,Q,C,E)) continue; puts("BUG: reported set is not valid"); exit(1); }
+#endif
   if(!keep){ printf("SET"); for(int z:S) printf(" (%d,%d)",PX[z],PY[z]); puts(""); return; }
   vector<int> best; for(int g=0;g<8;g++){ vector<int> t; for(int z:S) t.push_back(act(g,z)); sort(t.begin(),t.end()); if(best.empty()||t<best) best=t; } canon.insert(best); }
 static void recC(Fr&s,int j){ nodes++; if(ct.m0+j>=target){ vector<int> v; for(int i=0;i<ct.m0;i++) v.push_back(ct.sx[i]*n+ct.sy[i]); for(int i=0;i<j;i++) v.push_back(ct.id[xs[i]]); report(v); return; }
@@ -128,6 +166,9 @@ static void recC(Fr&s,int j){ nodes++; if(ct.m0+j>=target){ vector<int> v; for(i
     for(int i=0;i<k;i++){ u64 q=s.F&ct.L[d][l]; if(!q) break; int c=__builtin_ctzll(q); Fr t; if(child(s,c,j,t)){ xs[j]=c; recC(t,j+1); } else nodes++; s.F&=~(1ULL<<c); } if(!cl) return; } }
 static void enter(const St&s,Fr&r){ ct.f=0; ct.m0=s.m; memset(ct.L,0,sizeof ct.L); ct.haveA=0; r.F=0; for(int i=0;i<s.m;i++){ ct.sx[i]=PX[s.S[i]]; ct.sy[i]=PY[s.S[i]]; ct.sz[i]=PZ[s.S[i]]; }
   for(int w=0;w<W;w++) for(u64 b=s.F.w[w];b;b&=b-1){ int x=w*64+__builtin_ctzll(b),k=ct.f++; ct.id[k]=x; ct.X[k]=PX[x]; ct.Y[k]=PY[x]; ct.Z[k]=PZ[x]; for(int d=0;d<2;d++) ct.L[d][lineOf[d][x]]|=1ULL<<k; r.F|=1ULL<<k; }
+#ifdef IT
+  memset(IB,0,sizeof IB); for(int k=0;k<ct.f;k++) IB[ct.id[k]]=1ULL<<k;
+#endif
   for(int k=ct.f;k<64;k++) ct.X[k]=ct.Y[k]=ct.Z[k]=0; memset(ct.haveT,0,sizeof ct.haveT); r.p=s.p;
   memset(ct.K,0,sizeof ct.K); for(int j=0;j<11;j++) for(int v=1;v<64;v++) for(int b=0;b<6;b++) if(v>>b&1){ int c=6*j+b; if(c<ct.f){ ct.K[j][v][ct.X[c]]|=1<<ct.Y[c]; ct.K[j][v][16+ct.Y[c]]|=1<<ct.X[c]; } } }
 
@@ -149,11 +190,16 @@ int main(int argc,char**argv){
   for(int i=0;i<64*W;i++) GX[i]=GY[i]=GZ[i]=0;            // padding cells are never free, so a hit there has no effect
   for(int i=0;i<N;i++){ PX[i]=i/n; PY[i]=i%n; PZ[i]=PX[i]*PX[i]+PY[i]*PY[i]; lineOf[0][i]=PX[i]; lineOf[1][i]=PY[i]; GX[i]=PX[i]; GY[i]=PY[i]; GZ[i]=PZ[i]; for(int d=0;d<2;d++) line[d][lineOf[d][i]].w[i>>6]|=1ULL<<(i&63); }
   for(int v=0;v<1<<n;v++) for(int a=0;a<n;a++) for(int b=0;b<a;b++) if((v>>a&1)&&(v>>b&1)) SUMS[v]|=1u<<(a+b);
+#ifdef IT
+  reftab();
+  if(mode=="selftest"){ long long bad=0,quads=0; for(int a=0;a<N;a++)for(int b=0;b<a;b++)for(int c=0;c<b;c++){ B q; planeOn(a,b,c,q); for(int t=0;t<N;t++) if(t!=a&&t!=b&&t!=c){ bool D=bad4(a,b,c,t); bad+=D!=has(q,t); quads+=D&&t<c; } }
+    printf("selftest n=%d, no isosceles trapezium: bad quadruples %lld, mismatches %lld\n",n,quads,bad); return bad!=0; }
+#endif
   if(mode=="selftest"){ long long mxd=0,bad=0,zero=0; for(int a=0;a<N;a++)for(int b=0;b<a;b++)for(int c=0;c<b;c++){ B q; planeOn(a,b,c,q); int A,Q,C,E; plane(PX[a],PY[a],PZ[a],PX[b],PY[b],PZ[b],PX[c],PY[c],PZ[c],A,Q,C,E); for(int t=0;t<N;t++){ long long D=det4(a,b,c,t); mxd=max(mxd,llabs(D)); bad+=(D==0)!=has(q,t); zero+=D==0&&t<c; } for(int i=0;i<W;i++) bad+=block_plain(GX+64*i,GY+64*i,GZ+64*i,A,Q,C,E)!=q.w[i]; }
     printf("selftest n=%d: largest determinant %lld (must be < 65536), quadruples on a circle or line %lld, mismatches %lld\n",n,mxd,zero,bad); return bad!=0||mxd>=65536; }
   // cell orbits. The order affects speed only.
   vector<long long> key2(N,0); vector<vector<int>> orb; { vector<char> seen(N,0); vector<pair<long long,vector<int>>> t; for(int z=0;z<N;z++) if(!seen[z]){ vector<int> o; for(int g=0;g<8;g++){ int y=act(g,z); if(!seen[y]){ seen[y]=1; o.push_back(y); } }
-      set<vector<u64>> rich; B q; for(int a=0;a<N;a++) for(int b=0;b<a;b++) if(a!=z&&b!=z){ planeOn(z,a,b,q); if(pc(q)>=4){ for(int i=N;i<64*W;i++) clr(q,i); rich.insert(vector<u64>(q.w,q.w+W)); } } for(int y:o) key2[y]=rich.size();
+      set<vector<u64>> rich; B q; for(int a=0;a<N;a++) for(int b=0;b<a;b++) if(a!=z&&b!=z){ planeOn(z,a,b,q); if(pc(q)>=RICH){ for(int i=N;i<64*W;i++) clr(q,i); rich.insert(vector<u64>(q.w,q.w+W)); } } for(int y:o) key2[y]=rich.size();
       long long X=2*PX[z]-n+1,Y=2*PY[z]-n+1,ce=X*X+Y*Y; long long key=ORD1==0?ce:ORD1==1?-ce:ORD1==2?(long long)rich.size():-(long long)rich.size(); t.push_back({key,o}); } sort(t.begin(),t.end()); for(auto&a:t) orb.push_back(a.second); }
   vector<St> C; vector<pair<int,int>> name; { vector<char> ex(N,0); for(size_t i=0;i<orb.size();i++){ int x0=orb[i][0]; vector<int> stab; for(int g=0;g<8;g++) if(act(g,x0)==x0) stab.push_back(g); vector<char> seen=ex; seen[x0]=1; vector<pair<long long,vector<int>>> t;
       for(int z=0;z<N;z++) if(!seen[z]){ vector<int> o; for(int g:stab){ int y=act(g,z); if(!seen[y]){ seen[y]=1; o.push_back(y); } } long long k=ORD2==0?key2[z]:ORD2==1?-key2[z]:0; t.push_back({k,o}); } sort(t.begin(),t.end());
@@ -170,7 +216,12 @@ int main(int argc,char**argv){
   if(mode=="part"){ if(argc<6) return 1; int i=atoi(argv[3]); spR=atoi(argv[4]); spM=atoi(argv[5]); if(i<0||i>=K||spM<1||spR<0||spR>=spM){ puts("no such part"); return 1; } St s=C[i]; double t=now(); recS(s); printf("part %d %d/%d orbits %d %d found %lld nodes %lld secs %.1f done\n",i,spR,spM,name[i].first,name[i].second,found,nodes,now()-t); return 0; }
   if(mode=="plant"){ ifstream in(argv[3]); string L; while(getline(in,L)){ istringstream is(L); int i,z; if(!(is>>i)) continue; if(i<0||i>=K){ puts("no such case"); return 1; } St s=C[i]; B al; memset(&al,0,sizeof al); while(is>>z&&z>=0) al.w[z>>6]|=1ULL<<(z&63);
 #ifdef EXEMPT
+    
+#ifdef IT
+    exq.clear(); { array<int,4> w; while(is>>w[0]>>w[1]>>w[2]>>w[3]) exq.push_back(w); }   // with -DIT: whole quadruples
+#else
     exw.clear(); { array<int,3> w; while(is>>w[0]>>w[1]>>w[2]) exw.push_back(w); }   // after a -1: witness triples of the exempt shapes
+#endif
 #endif
     for(int w=0;w<W;w++) s.F.w[w]&=al.w[w]; long long n0=nodes,f0=found; recS(s); printf("plant case %d found %lld nodes %lld\n",i,found-f0,nodes-n0); } return 0; }
   int sh=atoi(argv[3]),ns=atoi(argv[4]); keep=mode=="count"; for(int i=0;i<K;i++) if(i%ns==sh) one(i);

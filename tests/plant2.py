@@ -2,6 +2,12 @@
 # The program keeps at least one orientation of every set, so each hidden set must be reported in at least one of its 8 runs.
 import sys,random,subprocess,itertools,tempfile,os
 n,T=int(sys.argv[1]),int(sys.argv[2]); B=sys.argv[4]; keep=int(sys.argv[5]); random.seed(int(sys.argv[6])); lim=int(sys.argv[7]) if len(sys.argv)>7 else 999
+IT=os.environ.get("RULE")=="IT"   # second problem: no isosceles trapezium. Then whole quadruples are switched off instead of circles
+def bis(a,b): return (a[0]-b[0],a[1]-b[1],a[0]**2+a[1]**2-b[0]**2-b[1]**2)          # bisector of a, b: 2ux+2vy=w
+def same(a,b,c,d): p,q=bis(a,b),bis(c,d); return p[0]*q[1]==p[1]*q[0] and p[0]*q[2]==p[2]*q[0] and p[1]*q[2]==p[2]*q[1]
+def badit(q):
+    a,b,c,d=[divmod(z,n) for z in q]
+    return ((b[0]-a[0])*(c[1]-a[1])==(b[1]-a[1])*(c[0]-a[0]) and (b[0]-a[0])*(d[1]-a[1])==(b[1]-a[1])*(d[0]-a[0])) or same(a,b,c,d) or same(a,c,b,d) or same(a,d,b,c)
 def turn(z): x,y=divmod(z,n); return y*n+n-1-x
 def flip(z): x,y=divmod(z,n); return (n-1-x)*n+y
 def circ(q):   # Ptolemy-free test: equal power of the fourth point, by the 3x3 determinant of differences
@@ -9,7 +15,7 @@ def circ(q):   # Ptolemy-free test: equal power of the fourth point, by the 3x3 
     return r[0][0]*(r[1][1]*r[2][2]-r[1][2]*r[2][1])-r[0][1]*(r[1][0]*r[2][2]-r[1][2]*r[2][0])+r[0][2]*(r[1][0]*r[2][1]-r[1][1]*r[2][0])==0
 S=[sorted(map(int,l.split())) for l in open(sys.argv[3]) if l.strip()][:lim]; lines=[]; want=[]; ex=0
 for s in S:
-    w=[z for q in itertools.combinations(s,4) if circ(q) for z in q[:3]]; ex+=bool(w); extra=random.sample([z for z in range(n*n) if z not in s],keep)
+    w=[z for q in itertools.combinations(s,4) if badit(q) for z in q] if IT else [z for q in itertools.combinations(s,4) if circ(q) for z in q[:3]]; ex+=bool(w); extra=random.sample([z for z in range(n*n) if z not in s],keep)
     for f in (0,1):
         a,b,c=s,extra,w
         if f: a,b,c=[[flip(z) for z in v] for v in (a,b,c)]

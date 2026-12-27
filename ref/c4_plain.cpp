@@ -41,6 +41,11 @@ typedef unsigned long long u64;
 #ifndef SCL
 #define SCL 6
 #endif
+#ifdef IT
+static const int RICH=1;
+#else
+static const int RICH=4;
+#endif
 static const int n=NN, N=n*n, W=(N+63)/64, BUD=2*n-3, MAXP=3*n+2;
 static int target, PX[N],PY[N],PZ[N], lineOf[2][N];
 static u64 rs=88172645463325252ULL; static inline uint32_t rnd(){ rs^=rs<<13; rs^=rs>>7; rs^=rs<<17; return rs>>16; }
@@ -56,6 +61,11 @@ static inline u64 block(const int16_t*x,const int16_t*y,const int16_t*z,int A,in
   uint8x16_t s=vpaddq_u8(vpaddq_u8(t[0],t[1]),vpaddq_u8(t[2],t[3])); s=vpaddq_u8(s,s); return vgetq_lane_u64(vreinterpretq_u64_u8(s),0); }
 #else
 #define block block_plain
+#endif
+#ifdef IT         // -DIT: the sister problem A399894. Four cells are bad if they lie on a line, or if two disjoint pairs of them have the same perpendicular bisector.
+static inline bool samebis(int a,int b,int c,int d){ int ux=PX[b]-PX[a],uy=PY[b]-PY[a],vx=PX[d]-PX[c],vy=PY[d]-PY[c]; return ux*vy==uy*vx && ux*(PX[a]+PX[b]-PX[c]-PX[d])+uy*(PY[a]+PY[b]-PY[c]-PY[d])==0; }
+static inline bool line3(int a,int b,int c){ return (PX[b]-PX[a])*(PY[c]-PY[a])==(PY[b]-PY[a])*(PX[c]-PX[a]); }
+static inline bool bad4(int a,int b,int c,int d){ return (line3(a,b,c)&&line3(a,b,d))||samebis(a,b,c,d)||samebis(a,c,b,d)||samebis(a,d,b,c); }
 #endif
 static inline void plane(int px,int py,int pz,int ax,int ay,int az,int bx,int by,int bz,int&A,int&B,int&C,int&E){
   int u0=ax-px,u1=ay-py,u2=az-pz,v0=bx-px,v1=by-py,v2=bz-pz; A=u1*v2-u2*v1; B=u2*v0-u0*v2; C=u0*v1-u1*v0; E=A*px+B*py+C*pz; }
@@ -101,14 +111,22 @@ struct B{ u64 w[W]; }; static B line[2][n]; alignas(64) static int16_t GX[64*W],
 static inline void clr(B&F,int x){ F.w[x>>6]&=~(1ULL<<(x&63)); } static inline bool has(const B&F,int x){ return F.w[x>>6]>>(x&63)&1; }
 static inline int pc(const B&F){ int s=0; for(int i=0;i<W;i++) s+=__builtin_popcountll(F.w[i]); return s; }
 static inline int cntline(const B&F,int d,int l){ int s=0; for(int i=0;i<W;i++) s+=__builtin_popcountll(F.w[i]&line[d][l].w[i]); return s; }
+#ifdef IT
+static inline void planeOn(int p,int a,int b,B&out){ memset(&out,0,sizeof out); for(int z=0;z<N;z++) if(z==p||z==a||z==b?line3(p,a,b):bad4(p,a,b,z)) out.w[z>>6]|=1ULL<<(z&63); }
+#else
 static inline void planeOn(int p,int a,int b,B&out){ int A,Q,C,E; plane(PX[p],PY[p],PZ[p],PX[a],PY[a],PZ[a],PX[b],PY[b],PZ[b],A,Q,C,E); for(int i=0;i<W;i++) out.w[i]=block(GX+64*i,GY+64*i,GZ+64*i,A,Q,C,E); }
+#endif
 struct St{ B F; int8_t cnt[2][n]; int us[2]; int m; int S[MAXP]; };
 static void add(const St&s,int p,St&t){ t.F=s.F; clr(t.F,p); for(int i=1;i<s.m;i++) for(int j=0;j<i;j++){ B q; planeOn(p,s.S[i],s.S[j],q); for(int w=0;w<W;w++) t.F.w[w]&=~q.w[w]; }
   memcpy(t.cnt,s.cnt,sizeof t.cnt); for(int d=0;d<2;d++) t.us[d]=s.us[d]+t.cnt[d][lineOf[d][p]]++; t.m=s.m+1; memcpy(t.S,s.S,sizeof(int)*s.m); t.S[s.m]=p; }
 
 // ---- endgame stage, at most 64 free cells
 struct CT{ int f,m0; alignas(64) int16_t X[64],Y[64],Z[64]; u64 L[2][n]; int sx[MAXP],sy[MAXP],sz[MAXP]; u64 A[64],haveA,T[64][64],haveT[64]; int id[64]; }; static CT ct;
+#ifdef IT
+static inline u64 pl(int px,int py,int,int ax,int ay,int,int bx,int by,int){ int p=px*n+py,a=ax*n+ay,b=bx*n+by; u64 o=0; for(int k=0;k<ct.f;k++){ int z=ct.id[k]; if(z!=p&&z!=a&&z!=b&&bad4(p,a,b,z)) o|=1ULL<<k; } return o; }
+#else
 static inline u64 pl(int px,int py,int pz,int ax,int ay,int az,int bx,int by,int bz){ int A,Q,C,E; plane(px,py,pz,ax,ay,az,bx,by,bz,A,Q,C,E); return block(ct.X,ct.Y,ct.Z,A,Q,C,E); }
+#endif
 static inline u64 getA(int x){ if(ct.haveA>>x&1) return ct.A[x]; u64 m=1ULL<<x; for(int i=1;i<ct.m0;i++) for(int j=0;j<i;j++) m|=pl(ct.X[x],ct.Y[x],ct.Z[x],ct.sx[i],ct.sy[i],ct.sz[i],ct.sx[j],ct.sy[j],ct.sz[j]); ct.haveA|=1ULL<<x; return ct.A[x]=m; }
 static inline u64 getT(int x,int y){ if(x>y) swap(x,y); if(ct.haveT[x]>>y&1) return ct.T[x][y]; u64 m=0; for(int i=0;i<ct.m0;i++) m|=pl(ct.X[x],ct.Y[x],ct.Z[x],ct.X[y],ct.Y[y],ct.Z[y],ct.sx[i],ct.sy[i],ct.sz[i]); ct.haveT[x]|=1ULL<<y; return ct.T[x][y]=m; }
 struct Fr{ u64 F; int8_t cnt[2][n]; int us[2]; }; static int xs[MAXP];
@@ -119,7 +137,13 @@ static inline bool child(const Fr&s,int c,int j,Fr&t){ u64 F=s.F&~getA(c); for(i
 static long long nodes=0,found=0,nodesG=0; static bool keep=false; static set<vector<int>> canon;
 static int act(int g,int z){ int a=PX[z],b=PY[z]; if(g&4) swap(a,b); if(g&1) a=n-1-a; if(g&2) b=n-1-b; return a*n+b; }
 static long long det4(int p,int q,int r,int t){ long long u0=PX[q]-PX[p],u1=PY[q]-PY[p],u2=PZ[q]-PZ[p],v0=PX[r]-PX[p],v1=PY[r]-PY[p],v2=PZ[r]-PZ[p],w0=PX[t]-PX[p],w1=PY[t]-PY[p],w2=PZ[t]-PZ[p]; return u0*(v1*w2-v2*w1)-u1*(v0*w2-v2*w0)+u2*(v0*w1-v1*w0); }
-static void report(const vector<int>&S){ found++; for(size_t a=0;a<S.size();a++)for(size_t b=0;b<a;b++)for(size_t c=0;c<b;c++)for(size_t e=0;e<c;e++) if(det4(S[a],S[b],S[c],S[e])==0){ puts("BUG: reported set is not valid"); exit(1); }
+static void report(const vector<int>&S){ found++; for(size_t a=0;a<S.size();a++)for(size_t b=0;b<a;b++)for(size_t c=0;c<b;c++)for(size_t e=0;e<c;e++) if(
+#ifdef IT
+    bad4(S[a],S[b],S[c],S[e])
+#else
+    det4(S[a],S[b],S[c],S[e])==0
+#endif
+    ){ puts("BUG: reported set is not valid"); exit(1); }
   if(!keep){ printf("SET"); for(int z:S) printf(" (%d,%d)",PX[z],PY[z]); puts(""); return; }
   vector<int> best; for(int g=0;g<8;g++){ vector<int> t; for(int z:S) t.push_back(act(g,z)); sort(t.begin(),t.end()); if(best.empty()||t<best) best=t; } canon.insert(best); }
 static void fillC(const Fr&s,int j){ memset(FX,0,sizeof FX); memset(CX,0,sizeof CX); for(u64 b=s.F;b;b&=b-1) FX[ct.id[__builtin_ctzll(b)]]=1; for(int i=0;i<ct.m0;i++) CX[ct.sx[i]*n+ct.sy[i]]=1; for(int i=0;i<j;i++) CX[ct.id[xs[i]]]=1; }
@@ -149,7 +173,7 @@ int main(int argc,char**argv){
     printf("selftest n=%d: largest determinant %lld (must be < 65536), quadruples on a circle or line %lld, mismatches %lld\n",n,mxd,zero,bad); return bad!=0||mxd>=65536; }
   // cell orbits. The order affects speed only.
   vector<long long> key2(N,0); vector<vector<int>> orb; { vector<char> seen(N,0); vector<pair<long long,vector<int>>> t; for(int z=0;z<N;z++) if(!seen[z]){ vector<int> o; for(int g=0;g<8;g++){ int y=act(g,z); if(!seen[y]){ seen[y]=1; o.push_back(y); } }
-      set<vector<u64>> rich; B q; for(int a=0;a<N;a++) for(int b=0;b<a;b++) if(a!=z&&b!=z){ planeOn(z,a,b,q); if(pc(q)>=4){ for(int i=N;i<64*W;i++) clr(q,i); rich.insert(vector<u64>(q.w,q.w+W)); } } for(int y:o) key2[y]=rich.size();
+      set<vector<u64>> rich; B q; for(int a=0;a<N;a++) for(int b=0;b<a;b++) if(a!=z&&b!=z){ planeOn(z,a,b,q); if(pc(q)>=RICH){ for(int i=N;i<64*W;i++) clr(q,i); rich.insert(vector<u64>(q.w,q.w+W)); } } for(int y:o) key2[y]=rich.size();
       long long X=2*PX[z]-n+1,Y=2*PY[z]-n+1,ce=X*X+Y*Y; long long key=ORD1==0?ce:ORD1==1?-ce:ORD1==2?(long long)rich.size():-(long long)rich.size(); t.push_back({key,o}); } sort(t.begin(),t.end()); for(auto&a:t) orb.push_back(a.second); }
   vector<St> C; vector<pair<int,int>> name; { vector<char> ex(N,0); for(size_t i=0;i<orb.size();i++){ int x0=orb[i][0]; vector<int> stab; for(int g=0;g<8;g++) if(act(g,x0)==x0) stab.push_back(g); vector<char> seen=ex; seen[x0]=1; vector<pair<long long,vector<int>>> t;
       for(int z=0;z<N;z++) if(!seen[z]){ vector<int> o; for(int g:stab){ int y=act(g,z); if(!seen[y]){ seen[y]=1; o.push_back(y); } } long long k=ORD2==0?key2[z]:ORD2==1?-key2[z]:0; t.push_back({k,o}); } sort(t.begin(),t.end());

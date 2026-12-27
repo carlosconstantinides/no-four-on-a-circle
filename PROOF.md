@@ -50,4 +50,17 @@ The square has 8 symmetries, and they map valid sets to valid sets. Order the or
 
 ## 6. What still has to be trusted
 
-The argument above covers the method. The result also depends on the two programs being written correctly, on the compiler and on the computer. The two programs share no code and use different geometry, bounds, branching and symmetry steps, but they have the same author. `VERIFICATION.md` lists the checks that were made.
+The argument above covers the method. The result also depends on the two programs being written correctly, on the compiler and on the computer. The two programs share no code and use different geometry, bounds, branching and symmetry steps, but they have the same author. `VERIFICATION.md` lists the checks that were made. For a(11) = 21 there is also a machine-checked proof in `lean/`, which does not depend on these programs or on this text.
+
+## 7. The second problem: no isosceles trapezium (A399894)
+
+Here four points are *bad* if they lie on a common line, or if they split into two pairs with the same perpendicular bisector. In the second case they form an isosceles trapezium or a rectangle, or they lie on a line. A set is valid if it has no four bad points. Every bad quadruple lies on a common circle or line, so this problem allows at least as many points as the first one.
+
+**What stays the same.** The proof of Lemma 1 uses two facts: four points in one row are not allowed, and two pairs in different rows with equal sums y₁ + y₂ are not allowed, because the line y = (y₁ + y₂)/2 is the perpendicular bisector of both. Both hold here. So do the limit of 3 points per row and column, Lemma 2, the simple bound of program 2, the branching of section 4 and the symmetry argument of section 5, since the 8 symmetries of the square map lines to lines and perpendicular bisectors to perpendicular bisectors.
+
+**What changes** is only the set of cells that are blocked by a new point p and two chosen points a, b:
+
+- If p, a, b lie on a line, all other cells of that line are blocked.
+- Otherwise a fourth cell d is bad exactly if it is the mirror image of p in the perpendicular bisector of a and b, of a in that of p and b, or of b in that of p and a. These are at most three cells.
+
+Program 1 looks the mirror images up in a table that it computes by reflection. Program 2 gives every pair of cells the number of its perpendicular bisector, written as a reduced integer equation, and looks up which cell completes a pair with that number. The plain version applies the definition to every cell. Both programs are compiled from the same source files as for the first problem, with the option `-DIT`.

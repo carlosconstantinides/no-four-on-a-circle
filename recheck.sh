@@ -1,5 +1,5 @@
 #!/bin/sh
-# recheck.sh [JOBS] : builds everything and repeats all checks except the full runs. Each line starts with PASS or FAIL. About 5 minutes with 8 jobs.
+# recheck.sh [JOBS] : builds everything and repeats all checks except the full runs. Each line starts with PASS or FAIL. About 25 minutes with 8 jobs.
 cd "$(dirname "$0")"; J=${1:-8}; mkdir -p logs; O=logs/recheck.txt; : > $O; say(){ tee -a $O; }
 ./build.sh | say; grep -q "^PASS build" $O || exit 1
 for k in 11 12; do ./bin/c4_n$k 9 selftest > logs/st$k.txt && echo "PASS $(cat logs/st$k.txt)" || echo "FAIL $(cat logs/st$k.txt)"; done | say
@@ -14,4 +14,6 @@ r=$(cd p3 && python3 tally.py) && echo "PASS program 3, n=11, 22 points: $r" | s
 ./tests/tally3.sh | say
 ./tests/nodes.sh 11 22 q4 7 16 $J | say; ./tests/nodes.sh 12 24 q4c3 7 12 $J 3e8 | say
 for a in "11 21 sets/n11_21points.txt" "12 23 sets/n12_23points.txt"; do r=$(python3 tools/checksets.py $a) && echo "PASS stored sets: $r" || echo "FAIL stored sets: $r"; done | say
+./tests/it.sh $J | say        # the second problem, A399894
+if [ -x lean/toolchain/bin/lean ]; then ./lean/check.sh | grep -v "^----" | sed 's/^\(....\) /\1 Lean: /' | say; else echo "(Lean proof not checked: run lean/get_toolchain.sh first, see lean/README.md)"; fi
 p=$(grep -c ^PASS $O); f=$(grep -vc ^PASS $O | tr -d ' '); echo "---- $p passed, $((f)) not passed"; grep ^FAIL $O && exit 1 || exit 0

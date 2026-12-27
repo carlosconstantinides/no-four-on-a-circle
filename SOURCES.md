@@ -6,6 +6,12 @@
 - **NicklasNielsen1/no-four-on-circle**, GitHub, December 2026: better lower bounds for nine sizes from n = 15 to 30. Says that the exact value is unknown for every n ≥ 11. <https://github.com/NicklasNielsen1/no-four-on-circle>
 - **bezthom/grid-lines-circles**, GitHub, December 2026: a different problem (no three on a line, no four on a circle), solved up to n = 11.
 
+## The second problem, A399894
+
+- **OEIS A399894**, Azmi C. Özgen, September 2026: exact values for n ≤ 10, found by exhaustive SAT search, and at least 24 for n = 11. <https://oeis.org/A399894>
+- **Ghosal et al.**, arXiv:2607.05255, Appendix B, define the problem and give lower bounds for n ≤ 30, among them 24 for n = 11 and 27 for n = 12. The values found here show that both are best possible.
+- We looked for newer values in the same places as below on 26 December 2026 and found none. The same two gaps apply.
+
 ## Where we looked for earlier values of a(11) and a(12), 25 and 26 December 2026
 
 - The OEIS entry and its edit history. It ends at n = 10.

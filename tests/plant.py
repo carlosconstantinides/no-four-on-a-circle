@@ -3,6 +3,12 @@
 # Quadruples of the set that do lie on a circle or line are exempted explicitly (binary built with -DEXEMPT).
 import sys,random,subprocess,itertools,tempfile,os
 n,T=int(sys.argv[1]),int(sys.argv[2]); B=sys.argv[4]; keep=int(sys.argv[5]); random.seed(int(sys.argv[6])); per=int(sys.argv[7]) if len(sys.argv)>7 else 2
+IT=os.environ.get("RULE")=="IT"   # second problem: no isosceles trapezium. Then whole quadruples are switched off instead of circles
+def bis(a,b): return (a[0]-b[0],a[1]-b[1],a[0]**2+a[1]**2-b[0]**2-b[1]**2)          # bisector of a, b: 2ux+2vy=w
+def same(a,b,c,d): p,q=bis(a,b),bis(c,d); return p[0]*q[1]==p[1]*q[0] and p[0]*q[2]==p[2]*q[0] and p[1]*q[2]==p[2]*q[1]
+def badit(q):
+    a,b,c,d=[divmod(z,n) for z in q]
+    return ((b[0]-a[0])*(c[1]-a[1])==(b[1]-a[1])*(c[0]-a[0]) and (b[0]-a[0])*(d[1]-a[1])==(b[1]-a[1])*(d[0]-a[0])) or same(a,b,c,d) or same(a,c,b,d) or same(a,d,b,c)
 def act(g,z):
     a,b=divmod(z,n)
     if g&4: a,b=b,a
@@ -22,7 +28,7 @@ for S in sets:
     for d in (0,1):   # the search relies on two consequences of the rule: at most 3 points and no repeated midpoint in rows and columns. A planted set must respect them.
         ln={}; [ln.setdefault(divmod(z,n)[d],[]).append(divmod(z,n)[1-d]) for z in S]; sm=[a+b for v in ln.values() for a,b in itertools.combinations(v,2)]
         assert max(map(len,ln.values()))<=3 and len(sm)==len(set(sm)),"planted set is not a valid test"
-    badq=[q for q in itertools.combinations(S,4) if on(*q)]; wit=[q[:3] for q in badq]; exempted+=bool(badq); hits=[]
+    badq=[q for q in itertools.combinations(S,4) if (badit(q) if IT else on(*q))]; wit=badq if IT else [q[:3] for q in badq]; exempted+=bool(badq); hits=[]
     for g in range(8):
         I=[act(g,z) for z in S]; s=set(I)
         for c,a,b,av in cases:
